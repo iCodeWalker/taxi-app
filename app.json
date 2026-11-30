@@ -7,6 +7,11 @@
     "icon": "./assets/images/icon.png",
     "scheme": "taxiapp",
     "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/images/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
     "ios": {
       "icon": "./assets/expo.icon"
     },
@@ -21,6 +26,7 @@
       "package": "com.anonymous.taxiapp"
     },
     "web": {
+      "bundler": "metro",
       "output": "server",
       "favicon": "./assets/images/favicon.png"
     },
