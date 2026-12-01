@@ -5,6 +5,7 @@
   "dependencies": {
     "@clerk/expo": "^4.17.8",
     "@expo/ui": "~58.0.30",
+    "@neondatabase/serverless": "^1.2.2",
     "expo": "~58.1.0",
     "expo-auth-session": "~58.0.20",
     "expo-constants": "~58.0.16",

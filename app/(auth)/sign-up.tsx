@@ -7,6 +7,7 @@ import InputField from "../../components/InputField";
 import OAuth from "../../components/OAuth";
 import { icons, images } from "../../constants";
 import { getClerkErrorMessage } from "../../lib/auth";
+import { fetchAPI } from "../../lib/fetch";
 
 export default function SignUpScreen() {
   const router = useRouter();
@@ -66,12 +67,24 @@ export default function SignUpScreen() {
       return;
     }
 
+    const clerkId = signUp.createdUserId;
+
     const { error: finalizeError } = await signUp.finalize();
     if (finalizeError) {
       const errResponse = getClerkErrorMessage(error);
       Alert.alert("Error", errResponse);
       return;
     }
+
+    // Make api call to save data to the database
+    await fetchAPI("/(api)/user", {
+      method: "POST",
+      body: JSON.stringify({
+        name: form.name,
+        email: form.email,
+        clerkId: clerkId,
+      }),
+    });
 
     setVerification({ ...verification, state: "success" });
     setShowSuccessModal(true);
