@@ -1,6 +1,11 @@
-import { Stack } from "expo-router";
+import { useAuth } from "@clerk/expo";
+import { Redirect, Stack } from "expo-router";
 
 export default function Layout() {
+  const { isLoaded, isSignedIn } = useAuth();
+  if (isLoaded && isSignedIn) {
+    return <Redirect href="/(root)/(tabs)/home" />;
+  }
   return (
     <Stack>
       <Stack.Screen
