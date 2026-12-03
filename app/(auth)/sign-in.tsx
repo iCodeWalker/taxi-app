@@ -1,42 +1,88 @@
 import { useAuth, useSignIn } from "@clerk/expo";
 import { Link, useRouter } from "expo-router";
 import { useState } from "react";
-import { Image, ScrollView, Text, View } from "react-native";
+import { Alert, Image, Modal, ScrollView, Text, View } from "react-native";
 import CustomButton from "../../components/CustomButton";
 import InputField from "../../components/InputField";
 import OAuth from "../../components/OAuth";
 import { icons, images } from "../../constants";
+import { getClerkErrorMessage } from "../../lib/auth";
 
 export default function SignInScreen() {
   const [form, setForm] = useState({
     email: "",
     password: "",
   });
+  const [verification, setVerification] = useState({
+    state: "default",
+    error: "",
+    code: "",
+  });
 
   const router = useRouter();
   const { isLoaded } = useAuth();
-  const { signIn, fetchStatus } = useSignIn();
+  const { signIn } = useSignIn();
+
+  const finalizeSignIn = async () => {
+    if (!signIn) return;
+    const { error: finalizeError } = await signIn.finalize();
+    if (finalizeError) {
+      Alert.alert("Error", getClerkErrorMessage(finalizeError));
+      return;
+    }
+    setVerification({ state: "default", error: "", code: "" });
+    router.replace("/");
+  };
 
   const onSignInPress = async () => {
     if (!isLoaded || !signIn) return;
     const { error } = await signIn.password({
-      emailAddress: form.email, // or `identifier: emailAddress`
+      emailAddress: form.email,
       password: form.password,
     });
     if (error) {
-      console.error(JSON.stringify(error, null, 2));
+      Alert.alert("Error", getClerkErrorMessage(error));
       return;
     }
     if (signIn.status === "complete") {
-      const { error: finalizeError } = await signIn.finalize();
-      if (finalizeError) {
-        console.error(JSON.stringify(finalizeError, null, 2));
+      await finalizeSignIn();
+    } else if (
+      signIn.status === "needs_client_trust" ||
+      signIn.status === "needs_second_factor"
+    ) {
+      const { error: sendError } = await signIn.mfa.sendEmailCode();
+      if (sendError) {
+        Alert.alert("Error", getClerkErrorMessage(sendError));
         return;
       }
-      router.replace("/");
+      setVerification({ state: "pending", error: "", code: "" });
     } else {
-      // Handle other states like "needs_second_factor" or "needs_client_trust"
-      console.error(JSON.stringify(signIn, null, 2));
+      Alert.alert(
+        "Sign In Incomplete",
+        `Unhandled sign-in status: ${signIn.status}`,
+      );
+    }
+  };
+
+  const handleVerifySecondFactor = async () => {
+    if (!isLoaded || !signIn) return;
+    const { error } = await signIn.mfa.verifyEmailCode({
+      code: verification.code,
+    });
+    if (error) {
+      setVerification((prev) => ({
+        ...prev,
+        error: getClerkErrorMessage(error),
+      }));
+      return;
+    }
+    if (signIn.status === "complete") {
+      await finalizeSignIn();
+    } else {
+      setVerification((prev) => ({
+        ...prev,
+        error: `Unexpected status after verification: ${signIn.status}`,
+      }));
     }
   };
 
@@ -81,6 +127,44 @@ export default function SignInScreen() {
             </Text>
           </Link>
         </View>
+
+        <Modal
+          visible={verification.state === "pending"}
+          transparent
+          animationType="fade"
+          statusBarTranslucent
+        >
+          <View className="flex-1 justify-center bg-black/70 px-5">
+            <View className="bg-white px-7 py-9 rounded-2xl min-h-[300px]">
+              <Text className="font-JakartaExtraBold text-2xl mb-2">
+                Verification
+              </Text>
+              <Text className="font-Jakarta mb-5">
+                We've sent a verification code to {form.email}.
+              </Text>
+              <InputField
+                label={"Code"}
+                icon={icons.lock}
+                placeholder={"123456"}
+                value={verification.code}
+                keyboardType="numeric"
+                onChangeText={(code) =>
+                  setVerification((prev) => ({ ...prev, code }))
+                }
+              />
+              {verification.error ? (
+                <Text className="text-red-500 text-sm mt-1">
+                  {verification.error}
+                </Text>
+              ) : null}
+              <CustomButton
+                title="Verify Email"
+                onPress={handleVerifySecondFactor}
+                className="mt-5 bg-success-500"
+              />
+            </View>
+          </View>
+        </Modal>
       </View>
     </ScrollView>
   );
