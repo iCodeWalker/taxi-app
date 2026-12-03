@@ -37,8 +37,8 @@ export default function Layout() {
           height: 70,
         },
         tabBarIconStyle: {
-          width: 48,
-          height: 48,
+          width: 50,
+          height: 50,
         },
         tabBarStyle: {
           backgroundColor: "#333333",
@@ -49,7 +49,7 @@ export default function Layout() {
           marginBottom: 60,
           height: 70,
           display: "flex",
-          justifyContent: "space-between",
+          justifyContent: "center",
           alignItems: "center",
           flexDirection: "row",
           position: "absolute",
@@ -76,7 +76,7 @@ export default function Layout() {
           ),
         }}
       />
-      <Tabs.Screen
+      {/* <Tabs.Screen
         name="chat"
         options={{
           title: "Chat",
@@ -85,7 +85,7 @@ export default function Layout() {
             <TabIcon source={icons.chat} focused={focused} />
           ),
         }}
-      />
+      /> */}
       <Tabs.Screen
         name="profile"
         options={{
